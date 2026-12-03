@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // One unpopular truth, one sentence: "too busy" is a polite fiction —
@@ -21,10 +21,18 @@ if (ENTRY.includes("\n") || ENTRY.includes("\r")) {
 // One sentence only: exactly one sentence-ending mark, at the end.
 const enders = (ENTRY.match(/[.!?]/g) || []).length;
 if (enders !== 1 || !/[.!?]$/.test(ENTRY)) {
-  throw new Error(`entry must be exactly one sentence (found ${enders} enders)`);
+  throw new Error(
+    `entry must be exactly one sentence (found ${enders} enders, ends with ${JSON.stringify(ENTRY.slice(-1))})`,
+  );
 }
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), ENTRY, "utf8");
-console.log(`wrote entry.txt (${ENTRY.length} chars)`);
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, ENTRY, "utf8");
+// Read-back check: what landed on disk must be byte-identical to ENTRY.
+const written = readFileSync(outPath, "utf8");
+if (written !== ENTRY) {
+  throw new Error("entry.txt on disk does not match ENTRY");
+}
+console.log(`wrote entry.txt (${ENTRY.length} chars, verified byte-identical)`);
